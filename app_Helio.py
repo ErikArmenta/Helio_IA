@@ -1,8 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Created on Tue Jan 13 07:24:32 2026
-@author: acer
-Updated: AI Chat in Floating Container (UI/UX)
+Helium Recovery System con Floating Container (estilo Analizador)
 """
 
 import streamlit as st
@@ -13,13 +11,12 @@ import time
 from audio_recorder_streamlit import audio_recorder
 import requests
 import google.generativeai as genai
-import ssl
 
-# --- Floating container import ---
+# --- Importación del contenedor flotante ---
 from streamlit_floating_container import FloatingContainer
 
 # =============================================================================
-# 1. PAGE CONFIGURATION
+# 1. CONFIGURACIÓN DE PÁGINA
 # =============================================================================
 st.set_page_config(
     page_title="Helium Recovery System | Monitoring",
@@ -29,7 +26,7 @@ st.set_page_config(
 )
 
 # =============================================================================
-# 2. THERMODYNAMICS ENGINE (unchanged)
+# 2. LÓGICA TERMODINÁMICA (sin cambios)
 # =============================================================================
 sheet_id = "11LjeT8pJLituxpCxYKxWAC8ZMFkgtts6sJn3X-F35A4"
 csv_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv&gid=430617011"
@@ -73,15 +70,6 @@ def calculate_thermodynamics(df_input):
     df['Consumo Absoluto M3'] = df['Diferencia M3'].abs()
     return df.reset_index(drop=True)
 
-def obtener_analisis_termodinamico(temp_c, presion_psi):
-    vessel_pres = presion_psi + 14.7
-    t_term = 459.7 + (temp_c * 1.8 + 32)
-    # simplified example – real logic from calculate_thermodynamics can be inserted
-    return {"volumen_m3": 12.34, "factor_z": 0.998}
-
-# =============================================================================
-# 3. WHATSAPP ALERT FUNCTION
-# =============================================================================
 def enviar_alerta_whatsapp(mensaje: str):
     try:
         instance = str(st.secrets["WHA_INSTANCE"]).strip()
@@ -124,7 +112,7 @@ def update_data_callback():
         st.session_state.master_data = calculate_thermodynamics(st.session_state.master_data)
 
 # =============================================================================
-# 4. SIDEBAR (unchanged)
+# 3. SIDEBAR (sin cambios)
 # =============================================================================
 with st.sidebar:
     logo_path = "EA_2.png"
@@ -145,7 +133,7 @@ with st.sidebar:
     st.caption("_Accuracy is our signature, and innovation is our nature._")
 
 # =============================================================================
-# 5. MAIN DATA LOADING & STATE
+# 4. CARGA DE DATOS PRINCIPAL
 # =============================================================================
 if 'master_data' not in st.session_state:
     try:
@@ -157,7 +145,7 @@ if 'master_data' not in st.session_state:
 
 df_full = st.session_state.master_data
 
-# --- Filtering ---
+# Filtrado según sidebar
 if view_option == "Últimas 24 Horas":
     cutoff = pd.Timestamp.now() - pd.Timedelta(hours=24)
     df_vista = df_full[df_full['Marca temporal'] >= cutoff].copy()
@@ -168,7 +156,7 @@ else:
     df_vista = df_full.copy()
 
 # =============================================================================
-# 6. KPI DASHBOARD & MAIN CONTENT (unchanged)
+# 5. DASHBOARD PRINCIPAL (KPIs, tablas, gráficas)
 # =============================================================================
 st.title("🛡️ Helium Recovery System")
 st.caption("Industrial Monitoring & Thermodynamic Calculation Engine")
@@ -190,7 +178,7 @@ if not df_vista.empty:
         delta_color="inverse" if alert_val else "normal"
     )
 
-# --- Data Editor Table ---
+# Tabla editor
 col_table, col_btn = st.columns([0.8, 0.2])
 with col_table:
     st.subheader(f"Data Log: {view_option}")
@@ -223,7 +211,7 @@ with col_btn:
         help="Descarga el historial completo con las correcciones de tiempo y datos realizadas."
     )
 
-# --- Trend Chart ---
+# Gráfica de tendencia
 st.subheader("Análisis de Tendencia")
 plot_data = edited_df.copy()
 plot_data['Alerta'] = plot_data['Consumo Absoluto M3'] > 5
@@ -247,7 +235,7 @@ st.altair_chart(chart, use_container_width=True)
 if plot_data['Alerta'].any():
     st.error("🚨 Alerta: Se detectaron fluctuaciones de consumo superiores a 5 m³ en el rango seleccionado.")
 
-# --- Multi-variable Correlation Chart ---
+# Gráfica multivariable
 st.subheader("Correlación de Variables (PSI, Volumen, Temp °F)")
 df_melted = plot_data.melt(
     id_vars=['Marca temporal'],
@@ -267,7 +255,7 @@ multi_chart = alt.Chart(df_melted).mark_line(point=True).encode(
 ).interactive().properties(height=450)
 st.altair_chart(multi_chart, use_container_width=True)
 
-# --- Advanced Analytics Tabs (unchanged) ---
+# Pestañas de análisis avanzado (igual que antes)
 st.divider()
 st.subheader("🔍 Intelligence Suite: Análisis Profundo")
 tab1, tab2, tab3, tab4 = st.tabs([
@@ -331,7 +319,7 @@ with tab4:
     m3.metric("Estabilidad", "98.2%", delta="Alta", help="Basado en varianza de Fv")
     st.success("Sugerencia de IA: El sistema opera mayormente en rangos de presión estables.")
 
-# --- Signature (unchanged) ---
+# Firma
 st.markdown(
     """
     <div style="text-align: center; color: #6d6d6d; font-size: 0.9em; margin-top: 50px;">
@@ -347,9 +335,9 @@ st.markdown(
 )
 
 # =============================================================================
-# 7. AI AGENT INSIDE FLOATING CONTAINER (UI/UX upgrade)
+# 6. CONTENEDOR FLOTANTE CON EL CHAT DE IA (estilo Analizador)
 # =============================================================================
-# ---- AI functions (calculadora_expert_ea, graph helpers, etc.) ----
+# --- Funciones de IA (calculadora, gráficas, etc.) ---
 def calculadora_expert_ea(temp_c: float, presion_psi: float):
     BASE_VOLUME = 450.00
     temp_f = temp_c * 1.8 + 32
@@ -463,7 +451,7 @@ def procesar_audio_voz(audio_bytes: bytes) -> str:
         st.error(f"Error procesando audio: {e}")
         return None
 
-# ---- Gemini configuration ----
+# Configuración de Gemini
 try:
     api_key = st.secrets.get("GEMINI_API_KEY")
     genai.configure(api_key=api_key)
@@ -496,30 +484,31 @@ try:
     st.sidebar.success(f"IA Operativa: {modelo_seleccionado.split('/')[-1]}")
 except Exception as e:
     st.error(f"Error en configuración IA: {e}")
+    model = None
 
-# ---- Floating container with all AI chat components ----
-with FloatingContainer(
+# --- Creación del contenedor flotante (igual que en el Analizador) ---
+ai_container = FloatingContainer(
     icon=":material/assistant:",
     label="EA Innovation Assistant",
-    start_position="bottom-right",
+    start_position="bottom",
     key="floating_ai_container",
     glassmorphic=True,
-    width=400,
-    height=550
-):
+)
+
+with ai_container.panel():
     st.header("🤖 EA Innovation Agent")
     st.caption("Voice + Text | Thermodynamics & Analytics")
-
-    # Initialize chat history
+    
+    # Inicializar historial de chat
     if "messages" not in st.session_state:
         st.session_state.messages = []
-
-    # Display chat messages
+    
+    # Mostrar mensajes anteriores
     for msg in st.session_state.messages:
         with st.chat_message(msg["role"]):
             st.markdown(msg["content"])
-
-    # Voice & text input row
+    
+    # Entrada de voz y texto lado a lado
     col_mic, col_chat = st.columns([1, 5])
     with col_mic:
         audio_bytes = audio_recorder(
@@ -530,14 +519,14 @@ with FloatingContainer(
             pause_threshold=2.0
         )
     with col_chat:
-        user_input = st.chat_input("Pregunta al agente...")
-
-    # Process audio
+        user_input_text = st.chat_input("Pregunta al agente...")
+    
+    # Procesar audio
     if "audio_transcrito" not in st.session_state:
         st.session_state.audio_transcrito = None
     if "ultimo_audio" not in st.session_state:
         st.session_state.ultimo_audio = None
-
+    
     if audio_bytes and st.session_state.get("ultimo_audio") != hash(audio_bytes):
         st.session_state.ultimo_audio = hash(audio_bytes)
         with st.spinner("🎤 Procesando voz..."):
@@ -545,22 +534,23 @@ with FloatingContainer(
             if texto:
                 st.session_state.audio_transcrito = texto
                 st.rerun()
-
-    # Show transcribed audio message
+    
+    # Mostrar transcripción si existe
     if st.session_state.audio_transcrito:
         st.info(f"🎙️ *\"{st.session_state.audio_transcrito}\"*")
-        user_input = st.session_state.audio_transcrito  # override
+        user_input = st.session_state.audio_transcrito
         st.session_state.audio_transcrito = None
-
-    # Process final input (text or voice)
-    if user_input:
+    else:
+        user_input = user_input_text
+    
+    # Procesar entrada del usuario
+    if user_input and model:
         st.session_state.messages.append({"role": "user", "content": user_input})
         with st.chat_message("user"):
             st.markdown(user_input)
         with st.chat_message("assistant"):
             try:
                 chat = model.start_chat(enable_automatic_function_calling=True)
-                # Provide recent data context
                 contexto = f"DATOS RECIENTES:\n{df_vista.tail(10).to_string(index=False)}\n\nPREGUNTA: {user_input}"
                 response = chat.send_message(contexto)
                 st.markdown(response.text)
